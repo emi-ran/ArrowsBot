@@ -1,0 +1,17 @@
+__pycache__/
+*.class
+*.log
+*.npy
+/*.png
+!/aferin.png
+!/tip.png
+!/example.png
+!/victory.png
+!/victory64.png
+!/menu-logo.png
+
+!/oyna.png
+dur.flag
+device.local
+.venv/
+.env*
