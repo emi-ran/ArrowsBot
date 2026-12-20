@@ -10,6 +10,17 @@ Mavi çizgi ilk görüntünün sınırını gösteriyor. Soldaki ok görünürde
 
 ## Uyumluluk
 
+20 Aralık 2026 tarihinde **Arrows 0.26.0** (`versionCode 2600`) ile Android 16 (API 36) üzerinde tek bölüm ve otomatik bölüm geçişi gözlendi. Diğer oyun sürümlerinde ve ekran düzenlerinde uyumluluk doğrulanmadı. Dört köşe taramasının canlı performansı henüz ölçülmedi.
+
+Kurulu sürümü ve ekran boyutunu PowerShell üzerinden kontrol edebilirsiniz.
+
+```powershell
+adb shell dumpsys package com.ecffri.arrows | Select-String 'versionName=|versionCode='
+adb shell wm size
+```
+
+Güncellemeden sonra önce `python bot.py` ile haritayı çıkarın. Bu komut uzaklaştırma ve kaydırma yapabilir. Okların eksik algılanması veya arayüzün değişmesi durumunda otomatik modu başlatmadan önce ekran sınırlarını ve PNG şablonlarını kontrol edin.
+
 | Bileşen | Gereksinim |
 | --- | --- |
 | Oyun | `com.ecffri.arrows`, Türkçe arayüz, koyu tema, üç dolu kalp |
