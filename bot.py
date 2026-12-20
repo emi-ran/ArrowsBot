@@ -81,16 +81,17 @@ def swipe(dx,dy):
     guard()
     x,y=640+dx//2,1530+dy//2
     adb('shell',f'input swipe {x} {y} {x-dx} {y-dy} {max(350,int(max(abs(dx),abs(dy))*1.05))}')
-    # Capture immediately. Recheck once if motion is still visible.
-    first = capture()
-    second = capture()
-    mask = ink(second)
-    if np.count_nonzero(ink(first) != mask) > max(50, .03*mask.sum()):
-        third = capture()
-        if np.count_nonzero(mask != ink(third)) > max(50, 0.03*ink(third).sum()):
-            raise RuntimeError('Kaydırma durmadı')
-        return third
-    return second
+    # Long bursts can leave moving arrows on screen after the drag ends.
+    previous = ink(capture())
+    for attempt in range(8):
+        if attempt >= 2:
+            time.sleep(.15)
+        frame = capture()
+        current = ink(frame)
+        if np.count_nonzero(previous != current) <= max(50, .03*current.sum()):
+            return frame
+        previous = current
+    raise RuntimeError('Kaydırma durmadı')
 
 def align(old,new,dx,dy):
     # Locate an overlapping strip away from the moving edge.
@@ -597,6 +598,50 @@ def strip_scan(im, axis):
     return joined
 
 
+def compact_scan(im):
+    # Start near the centre and circle the arrow field once. Do not assume
+    # these camera positions are physical stops or tap on partial evidence.
+    x = y = 0
+    tiles = [(x, y, im)]
+    for dx, dy in ((-380, -540), (750, 0), (0, 1060), (-750, 0)):
+        nxt = swipe(dx, dy)
+        try:
+            u, v = align(im, nxt, dx, dy)
+        except RuntimeError:
+            return None
+        if (dx and u*dx <= 0) or (dy and v*dy <= 0):
+            return None
+        x, y = x+u, y+v
+        tiles.append((x, y, nxt))
+        im = nxt
+
+    left = min(x for x,y,_ in tiles)
+    top = min(y for x,y,_ in tiles)
+    width = max(x for x,y,_ in tiles)-left+W
+    height = max(y for x,y,_ in tiles)-top+H
+    view = np.zeros((height,width,3),np.uint8)
+    covered = np.zeros((height,width),bool)
+    for x,y,frame in tiles:
+        region = np.s_[y-top:y-top+H,x-left:x-left+W]
+        overlap = covered[region]
+        if overlap.any():
+            a, b = ink(view[region])[overlap], ink(frame)[overlap]
+            if a.sum()<400 or np.count_nonzero(a!=b)>.15*(a.sum()+b.sum()):
+                return None
+        view[region] = frame
+        covered[region] = True
+
+    # A black pixel in an unobserved corner is not proof of empty space.
+    pad = 60
+    edges = margins(view)
+    if not edges or min(edges)<pad:
+        return None
+    l,r,t,b = edges
+    if not covered[t-pad:height-b+pad,l-pad:width-r+pad].all():
+        return None
+    return view
+
+
 def prepare(args):
     global TOP, END, H
     TOP, END, H = 674, 2440, 1766
@@ -620,14 +665,21 @@ def prepare(args):
     if edges:
         horizontal = min(edges[:2]) < EDGE
         vertical = min(edges[2:]) < EDGE
-        if not (horizontal and vertical):
-            view = strip_scan(im, int(vertical)) if horizontal or vertical else im
-            if view is not None:
-                result = complete_view(view)
-                if result:
-                    cv.imwrite('single.png' if view is im else 'strip.png', view)
-                    print('Tek kare' if view is im else 'Tek eksen')
-                    return result[0], result[1], 0
+        if horizontal and vertical:
+            view = compact_scan(im)
+            name, description = 'compact.png', 'Dört köşe'
+        elif horizontal or vertical:
+            view = strip_scan(im, int(vertical))
+            name, description = 'strip.png', 'Tek eksen'
+        else:
+            view = im
+            name, description = 'single.png', 'Tek kare'
+        if view is not None:
+            result = complete_view(view)
+            if result:
+                cv.imwrite(name, view)
+                print(description)
+                return result[0], result[1], 0
     TOP, END, H = 690, 2370, 1680
     board, taken = scan(args)
     return board, solve(board), taken

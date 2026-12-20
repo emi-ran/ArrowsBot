@@ -49,12 +49,12 @@ Harita çıkarma sırasında ekran uzaklaştırılabilir ve kaydırılabilir. Ot
 
 ## Nasıl çözüyor?
 
-1. Önce tek kareyi dener. Harita taşarsa tek eksende veya zikzak rotayla tarar ve ortak bölgeleri hizalar.
+1. Önce tek kareyi dener. Bir eksende taşarsa o yönde ilerler. İki eksende taşarsa başlangıç görüntüsünü dört köşe görünümüyle birleştirir (compact.png). Okların çevresinde en az 60 piksel gözlenmiş boşluk, örtüşen görüntülerde uyum, her çizgide tek ok ucu ve tüm oklar için çözüm sırası arar. Bu koşullar sağlanmazsa fiziksel sınırlara kadar zikzak tarar.
 2. Tam taramada doğrulanmış kenara kadar önü açık, tamamı görünen normal okları seçebilir. Önceki karelerle çakışan okları ve uzaktaki okları silebilen parlak okları bekletir. Kaydırmadan önce yeni görüntüyü beklenen haritayla karşılaştırır.
 3. Her ok ucundan çıkış yönüne doğru bir şerit tarar. Bu şeride giren çizgiler, okun önce hangi okların kalkmasını beklemesi gerektiğini belirler. Gövdeler çapraz olabilir. Uçlar dört ana yöne bakmalıdır.
 4. Görünen sırayı oynar. Yeni konumları açılacak ok sayısına göre değerlendirir ve eşitlikte kısa kaydırmayı seçer. Parlak oku ayrı oynar ve fazladan silinen okları görünür oldukça doğrular.
 
-Tek kare ve tek eksen yöntemleri boş kenarların ardında ayrı bir ok kümesi olmadığını varsayar. Seyrek haritalarda konum eşleştirmesi başarısız olabilir.
+Tek kare, tek eksen ve dört köşe yöntemleri boş kenarların ardında ayrı bir ok kümesi olmadığını varsayar. Kaydırmadan sonra bot iki ardışık görüntü sabitlenene kadar en fazla dokuz kare alır. Dört köşe denemesi başarısız olursa tam taramaya geçmeden önce en fazla dört ek kaydırma yapılır. Seyrek haritalarda konum eşleştirmesi başarısız olabilir.
 
 ## Ayarlar
 
